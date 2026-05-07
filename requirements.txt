@@ -1,0 +1,28 @@
+# Football Player Profile Dashboard
+# Python dependencies — install with: pip install -r requirements.txt
+
+# Data collection
+soccerdata>=0.4.0
+
+# Data manipulation
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Visualization — static
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Visualization — football-specific
+mplsoccer>=1.2.0
+
+# Visualization — interactive
+plotly>=5.15.0
+kaleido>=0.2.1          # Required for Plotly static image export
+
+# Notebook support
+jupyter>=1.0.0
+ipykernel>=6.0.0
+
+# Utilities
+requests>=2.31.0
+lxml>=4.9.0             # Required by soccerdata for HTML parsing
