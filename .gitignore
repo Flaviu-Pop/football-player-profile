@@ -28,6 +28,7 @@ data/processed/*.csv
 outputs/matplotlib/*.png
 outputs/mplsoccer/*.png
 outputs/plotly/*.html
+src/downloaded_files/
 
 # OS
 .DS_Store
@@ -39,6 +40,7 @@ desktop.ini
 .idea/
 *.swp
 *.swo
+*.iml
 
 # soccerdata cache
 .soccerdata/
