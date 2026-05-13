@@ -1,7 +1,8 @@
 # src/config.py
 # Central configuration — edit this file to analyze a different player or seasons
 
-# ── Player & Competition ───────────────────────────────────────────────────────
+
+# ── -------------------------------- Player & Competition ───────────────────────────────────────────────────────
 PLAYER_NAME = "Ciro Immobile"
 LEAGUE      = "ITA-Serie A"
 SEASONS     = [
@@ -32,7 +33,14 @@ NOTABLE_SEASONS = {
     "2022-23": "Injury\naffected",
 }
 
-# ── FBref Stat Categories ──────────────────────────────────────────────────────
+NOTABLE_SEASONS = {
+    "1819": "29 goals\n(Capocannoniere)",
+    "1920": "36 goals\n(World Record)",
+    "2223": "Injury\naffected",
+}
+
+
+# ── -------------------------------------- FBref Stat Categories ──────────────────────────────────────────────────────
 STAT_TYPES = [
     "standard",     # Goals, assists, xG, xAG, minutes, cards
     "shooting",     # Shots, shots on target, xG per shot
@@ -42,7 +50,8 @@ STAT_TYPES = [
     "misc",         # Fouls, aerials won
 ]
 
-# ── Metrics for Analysis ───────────────────────────────────────────────────────
+
+# ── -------------------------------------- Metrics for Analysis ───────────────────────────────────────────────────────
 # These are the final per-90 columns used in all visualizations
 # Column names will be confirmed after data collection in 02_feature_engineering.py
 
@@ -84,7 +93,8 @@ ALL_METRICS = (
     + PHYSICAL_METRICS
 )
 
-# ── File Paths ─────────────────────────────────────────────────────────────────
+
+# ── -------------------------------------- File Paths ─────────────────────────────────────────────────────────────────
 import os
 
 BASE_DIR        = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -97,7 +107,8 @@ OUT_PLOTLY_DIR  = os.path.join(BASE_DIR, "outputs", "plotly")
 RAW_CSV         = os.path.join(DATA_RAW_DIR,  "immobile_seasons_raw.csv")
 CLEAN_CSV       = os.path.join(DATA_PROC_DIR, "immobile_seasons_clean.csv")
 
-# ── Visual Style ───────────────────────────────────────────────────────────────
+
+# ── -------------------------------------- Visual Style ───────────────────────────────────────────────────────────────
 # Lazio brand colors used throughout all charts
 COLOR_PRIMARY   = "#87CEEB"   # Lazio sky blue
 COLOR_SECONDARY = "#FFFFFF"   # White

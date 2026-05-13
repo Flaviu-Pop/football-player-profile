@@ -1,9 +1,9 @@
 # src/01_data_collection.py
+
 # Step 1: Fetch Ciro Immobile's season stats from FBref via soccerdata
-# Run this script ONCE — output saved to data/raw/immobile_seasons_raw.csv
-#
-# Usage:
-#   python src/01_data_collection.py
+# Run this script ONCE —-- output saved to: data/raw/immobile_seasons_raw.csv
+
+# Usage: python src/01_data_collection.py
 
 import os
 import sys
@@ -12,10 +12,15 @@ import warnings
 import pandas as pd
 import soccerdata as sd
 
+
+pd.set_option("display.max_columns", 50)
+pd.set_option("display.float_format", "{:.3f}".format)
+
 warnings.filterwarnings("ignore")
 
 # Add src/ to path so config.py is importable
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from config import (
     PLAYER_NAME, LEAGUE, SEASONS, STAT_TYPES,
     DATA_RAW_DIR, RAW_CSV
@@ -23,7 +28,8 @@ from config import (
 
 os.makedirs(DATA_RAW_DIR, exist_ok=True)
 
-# ── Helpers ───────────────────────────────────────────────────────────────────
+
+# ===== Helpers ========================================================================================================
 
 def fetch_stat_type(fbref: sd.FBref, stat_type: str) -> pd.DataFrame:
     """
@@ -31,7 +37,12 @@ def fetch_stat_type(fbref: sd.FBref, stat_type: str) -> pd.DataFrame:
     Returns rows for PLAYER_NAME only.
     """
     try:
+        time_init = time.time()
         df = fbref.read_player_season_stats(stat_type=stat_type)
+        timme_fin = time.time()
+        total_time_scraping = timme_fin-time_init
+        print(f"\nTotal time for scraping is: {total_time_scraping} sec.")
+
         df = df.reset_index()
 
         # Debug: show columns on first call so you can verify names
@@ -69,7 +80,7 @@ def fetch_stat_type(fbref: sd.FBref, stat_type: str) -> pd.DataFrame:
         return pd.DataFrame()
 
 
-# ── Main ──────────────────────────────────────────────────────────────────────
+# ===== Main ===========================================================================================================
 
 def main():
     print("=" * 60)
@@ -82,6 +93,7 @@ def main():
     fbref = sd.FBref(leagues=LEAGUE, seasons=SEASONS)
 
     all_frames = []
+    columns_per_stat_type = {}
 
     for i, stat_type in enumerate(STAT_TYPES):
         print(f"\n[{i+1}/{len(STAT_TYPES)}] Fetching: {stat_type}")
@@ -89,6 +101,7 @@ def main():
 
         if not df.empty:
             all_frames.append(df)
+            columns_per_stat_type[stat_type] = df.columns.tolist()
 
         # Polite delay to avoid FBref rate limiting
         if i < len(STAT_TYPES) - 1:
@@ -101,9 +114,12 @@ def main():
         print("  3. Network/rate limit — wait and retry")
         sys.exit(1)
 
+
     raw_df = pd.concat(all_frames, ignore_index=True)
 
-    # ── Summary ───────────────────────────────────────────────────────────────
+
+    # ===== Summary ===================================================================================================
+
     print("\n" + "=" * 60)
     print(" Raw Data Summary")
     print("=" * 60)
@@ -111,18 +127,38 @@ def main():
     print(f" Stat types  : {sorted(raw_df['stat_type'].unique())}")
 
     if "season" in raw_df.columns:
-        print(f" Seasons     : {sorted(raw_df['season'].unique())}")
+        print(f" Seasons: {sorted(raw_df['season'].unique())}")
 
-    print(f"\n First 3 rows:")
-    print(raw_df.head(3).to_string())
 
-    # ── Save ──────────────────────────────────────────────────────────────────
+    print(f"\nAll rows ... ")
+    print(raw_df.head(raw_df.shape[0]).to_string())
+    print(f"\nRAW_CSV shape: {raw_df.shape}")
+
+
+    col_names = []
+    column_names = {}
+
+    for i in range(len(raw_df.columns.tolist())):
+        if raw_df.columns.tolist()[i][1] == '':
+            col_names.append(raw_df.columns.tolist()[i][0])
+            column_names[raw_df.columns.tolist()[i]] = raw_df.columns.tolist()[i][0]
+        else:
+            col_names.append(raw_df.columns.tolist()[i][1])
+            column_names[raw_df.columns.tolist()[i]] = raw_df.columns.tolist()[i][1]
+
+    raw_df.columns = col_names
+
+
+    #===== Save =====================================================================================================
+
     raw_df.to_csv(RAW_CSV, index=False)
     print(f"\n Saved → {RAW_CSV}")
+
     print("=" * 60)
-    print(" NEXT STEP: run python src/02_feature_engineering.py")
+    print(" NEXT STEP: run python: src/02_feature_engineering.py")
     print("=" * 60)
 
 
+#======================================================================================================================
 if __name__ == "__main__":
     main()

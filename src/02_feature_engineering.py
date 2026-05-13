@@ -1,20 +1,25 @@
 # src/02_feature_engineering.py
-# Step 2: Clean raw data and engineer per-90 features
+
+# Step 2: Clean raw data
+
 # Input : data/raw/immobile_seasons_raw.csv
 # Output: data/processed/immobile_seasons_clean.csv
-#
-# Usage:
-#   python src/02_feature_engineering.py
+
+# Usage:  python src/02_feature_engineering.py
 
 import os
 import sys
 import warnings
 import pandas as pd
 import numpy as np
+import matplotlib as plt
+import config
+
 
 warnings.filterwarnings("ignore")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from config import (
     RAW_CSV, CLEAN_CSV, DATA_PROC_DIR,
     SEASON_LABELS, PLAYER_NAME
@@ -22,28 +27,43 @@ from config import (
 
 os.makedirs(DATA_PROC_DIR, exist_ok=True)
 
-# ── Column name normalization ──────────────────────────────────────────────────
+plt.rcParams["figure.figsize"] = (12, 5)
+pd.set_option("display.max_columns", 50)
+pd.set_option("display.float_format", "{:.3f}".format)
+
+
+# ===== Column name normalization =====================================================================================
+
 # FBref column names can vary slightly between soccerdata versions.
 # This map covers the most common variants → standardized names used in config.py
 
+general = ['league', 'season', 'team', 'player', 'nation', 'pos',  'age',  'born']
+standard_KPIs = ['season', 'MP', 'Starts', 'Min', '90s', 'Gls', 'Ast', 'G+A', 'G-PK', 'PK', 'PKatt', 'CrdY', 'CrdR',
+                 'Gls.1', 'Ast.1', 'G+A.1', 'G-PK.1', 'G+A-PK']
+shooting_KPIs = ['season', '90s.1', 'Gls.2', 'Sh', 'SoT', 'SoT%', 'Sh/90', 'SoT/90', 'G/Sh', 'G/SoT', 'PK.1', 'PKatt.1']
+misc_KPIs = ['season', 'Fls', 'Fld', 'Off', 'Crs', 'Int', 'TklW', 'OG']
+
+
 COLUMN_MAP = {
     # Standard stats
-    "goals":                     "goals",
-    "assists":                   "assists",
+    "Gls":                       "goals",
+    "Ast":                       "assists",
     "xg":                        "xg",
     "xag":                       "xag",
     "npxg":                      "npxg",
-    "minutes":                   "minutes",
+    "Min":                       "minutes",
     "minutes_90s":               "minutes_90s",
-    "games":                     "games",
-    "games_starts":              "games_starts",
-    "cards_yellow":              "yellow_cards",
-    "cards_red":                 "red_cards",
+    "MP":                        "games",
+    "Starts":                    "games_starts",
+    "CrdY":                      "yellow_cards",
+    "CrdR":                      "red_cards",
+
+    "G+A":                       "goals+assists",
 
     # Shooting
-    "shots":                     "shots",
-    "shots_on_target":           "shots_on_target",
-    "shots_on_target_pct":       "shots_on_target_pct",
+    "Sh":                       "shots",
+    "SoT":                      "shots_on_target",
+    "SoT%":                     "shots_on_target_pct",
     "average_shot_distance":     "avg_shot_distance",
     "xg_per_shot":               "xg_per_shot",
 
@@ -63,9 +83,9 @@ COLUMN_MAP = {
     # Defense
     "pressures":                 "pressures",
     "pressure_regains":          "pressure_regains",
-    "tackles":                   "tackles",
-    "tackles_won":               "tackles_won",
-    "interceptions":             "interceptions",
+    "Tkl":                       "tackles",
+    "TklW":                      "tackles_won",
+    "Int":                       "interceptions",
     "blocks":                    "blocks",
 
     # Creation
@@ -73,14 +93,33 @@ COLUMN_MAP = {
     "gca":                       "gca",
 
     # Misc
-    "fouls":                     "fouls_committed",
-    "fouled":                    "fouls_drawn",
+    "Fls":                      "fouls_committed",
+    "Fld":                      "fouls_drawn",
     "aerials_won":               "aerials_won",
     "aerials_lost":              "aerials_lost",
+
+    # Others
+    "Crs":                       "crosses",
+    "OG":                        "own_goals",
+    "Off":                       "off_sides",
+    "PK":                        "penalties",
+    "PKatt":                     "penalties_attended",
+
+    "90s":                       "goals_per_90min",
+    "G-PK":                      "goals-penalties",
+    "Gls.1":                     "goals_per_game",
+    "Ast.1":                     "assists_per_game",
+    "G+A.1":                     "goals+assists_per_game",
+    "G-PK.1":                    "goals-penalties_per_game",
+    "G+A-PK":                    "goals+assists-penalties_per_game",
+    "Sh/90":                     "shots_per_game",
+    "SoT/90":                    "shots-on-target_per_game",
+    "G/Sh":                      "goals_per_shots",
+    "G/SoT":                     "goals_per_shots-on-target"
 }
 
 
-# ── Helpers ───────────────────────────────────────────────────────────────────
+# ===== Helpers ========================================================================================================
 
 def per90(series: pd.Series, minutes: pd.Series) -> pd.Series:
     """Normalize a counting stat to per-90-minutes rate."""
@@ -92,7 +131,7 @@ def pct(numerator: pd.Series, denominator: pd.Series) -> pd.Series:
     return (numerator / denominator.replace(0, np.nan) * 100).round(1)
 
 
-# ── Main ──────────────────────────────────────────────────────────────────────
+# ===== Main ===========================================================================================================
 
 def main():
     print("=" * 60)
@@ -101,31 +140,51 @@ def main():
     print(f" Output: {CLEAN_CSV}")
     print("=" * 60)
 
-    # ── Load ──────────────────────────────────────────────────────────────────
+
+    # ===== Load ======================================================================================================
     if not os.path.exists(RAW_CSV):
         print(f"\nERROR: Raw CSV not found at {RAW_CSV}")
         print("Run 01_data_collection.py first.")
         sys.exit(1)
 
     raw = pd.read_csv(RAW_CSV)
+
     print(f"\nLoaded raw data: {raw.shape}")
     print(f"Stat types present: {raw['stat_type'].unique()}")
 
-    # ── Pivot: one row per season, columns from all stat types ────────────────
+
+    # ===== One row per season, columns from all stat types ============================================================
+
     # Drop duplicate columns (player, season appear in every stat_type block)
     id_cols = ["season", "player", "team", "stat_type"]
     id_cols = [c for c in id_cols if c in raw.columns]
 
     # Separate each stat type, drop the stat_type tag, then merge on season
     stat_frames = {}
-    for stype, group in raw.groupby("stat_type"):
+
+
+    my_stat_frames = {}
+    my_stat_frames['general'] = raw[general][0:len(config.SEASONS)]
+
+
+    for stype, group in raw.groupby(by="stat_type", sort=False):
         group = group.drop(columns=["stat_type"], errors="ignore")
         # Drop fully duplicate rows
         group = group.drop_duplicates(subset=["season"] if "season" in group.columns else None)
         stat_frames[stype] = group
+        my_col = str(stype)
+        my_col = my_col + '_KPIs'
+        if my_col == 'misc_KPIs':
+            my_stat_frames[stype] = group[misc_KPIs][:]
+        elif my_col == 'shooting_KPIs':
+            my_stat_frames[stype] = group[shooting_KPIs][:]
+        elif my_col == 'standard_KPIs':
+            my_stat_frames[stype] = group[standard_KPIs][0:7]
 
     # Merge all stat frames on season
     merge_on = ["season"] + [c for c in ["player", "team"] if c in raw.columns]
+
+    """
     df = None
     for stype, frame in stat_frames.items():
         if df is None:
@@ -133,106 +192,48 @@ def main():
         else:
             # Avoid duplicate columns by suffixing overlaps
             overlap = [c for c in frame.columns if c in df.columns and c not in merge_on]
-            frame = frame.drop(columns=overlap)
             df = df.merge(frame, on=merge_on, how="outer")
+    """
 
-    print(f"\nAfter pivot merge: {df.shape}")
+    my_merged_df = None
+    for stype, frame in my_stat_frames.items():
+        if my_merged_df is None:
+            my_merged_df = frame
+        else:
+            my_merged_df = my_merged_df.merge(frame, on="season", how="outer")
 
-    # ── Rename columns to standard names ─────────────────────────────────────
-    df = df.rename(columns={k: v for k, v in COLUMN_MAP.items() if k in df.columns})
+    my_merged_df = my_merged_df.drop(columns=['90s.1', 'Gls.2','PK.1', 'PKatt.1'])
 
-    # ── Ensure minutes column exists ──────────────────────────────────────────
-    if "minutes" not in df.columns and "minutes_90s" in df.columns:
-        df["minutes"] = df["minutes_90s"] * 90
-    elif "minutes" not in df.columns:
+
+    # ===== Rename columns to standard names ==========================================================================
+
+    my_merged_df = my_merged_df.rename(columns={k: v for k, v in COLUMN_MAP.items() if k in my_merged_df.columns})
+
+
+    if "minutes" not in my_merged_df.columns and "minutes_90s" in my_merged_df.columns:
+        my_merged_df["minutes"] = my_merged_df["minutes_90s"] * 90
+    elif "minutes" not in my_merged_df.columns:
         print("WARNING: Could not find a minutes column. Per-90 stats will be NaN.")
-        df["minutes"] = np.nan
+        my_merged_df["minutes"] = np.nan
 
-    df["minutes"] = pd.to_numeric(df["minutes"], errors="coerce")
+    my_merged_df["minutes"] = pd.to_numeric(my_merged_df["minutes"], errors="coerce")
 
-    # ── Per-90 features ───────────────────────────────────────────────────────
-    mins = df["minutes"]
+    # ── --------------------------------------- Summary ───────────────────────────────────────────────────────────────
+    print("\n========================== Clean Data Summary =============================================")
+    print(f"Shape  : {my_merged_df.shape}")
+    print(f"Seasons: {my_merged_df['season'].tolist() if 'season' in my_merged_df.columns else 'N/A'}")
 
-    count_metrics = [
-        "goals", "assists", "xg", "xag", "npxg",
-        "shots", "shots_on_target",
-        "progressive_carries", "progressive_passes",
-        "progressive_passes_received",
-        "pressures", "pressure_regains",
-        "tackles", "tackles_won",
-        "interceptions", "blocks",
-        "sca", "gca", "key_passes",
-        "fouls_committed", "fouls_drawn",
-        "aerials_won", "aerials_lost",
-        "take_ons_attempted", "take_ons_won",
-    ]
 
-    for metric in count_metrics:
-        if metric in df.columns:
-            df[f"{metric}_per90"] = per90(
-                pd.to_numeric(df[metric], errors="coerce"), mins
-            )
+    # ===== Save =======================================================================================================
 
-    # ── Derived / percentage features ─────────────────────────────────────────
-    if "goals_per90" in df.columns and "xg_per90" in df.columns:
-        df["xg_overperformance"] = (df["goals_per90"] - df["xg_per90"]).round(3)
-
-    if "pressures" in df.columns and "pressure_regains" in df.columns:
-        df["pressure_success_pct"] = pct(
-            pd.to_numeric(df["pressure_regains"], errors="coerce"),
-            pd.to_numeric(df["pressures"],        errors="coerce")
-        )
-
-    if "tackles_won" in df.columns and "tackles" in df.columns:
-        df["tackles_won_pct"] = pct(
-            pd.to_numeric(df["tackles_won"], errors="coerce"),
-            pd.to_numeric(df["tackles"],     errors="coerce")
-        )
-
-    if "aerials_won" in df.columns and "aerials_lost" in df.columns:
-        total_aerials = (
-            pd.to_numeric(df["aerials_won"],  errors="coerce") +
-            pd.to_numeric(df["aerials_lost"], errors="coerce")
-        )
-        df["aerials_won_pct"] = pct(
-            pd.to_numeric(df["aerials_won"], errors="coerce"),
-            total_aerials
-        )
-
-    if "take_ons_won" in df.columns and "take_ons_attempted" in df.columns:
-        df["take_ons_success_pct"] = pct(
-            pd.to_numeric(df["take_ons_won"],       errors="coerce"),
-            pd.to_numeric(df["take_ons_attempted"], errors="coerce")
-        )
-
-    # ── Season display label ───────────────────────────────────────────────────
-    if "season" in df.columns:
-        df["season_label"] = df["season"].map(SEASON_LABELS).fillna(df["season"])
-        df = df.sort_values("season").reset_index(drop=True)
-
-    # ── Summary ───────────────────────────────────────────────────────────────
-    print("\n── Clean Data Summary ────────────────────────────────────────")
-    print(f"Shape  : {df.shape}")
-    print(f"Seasons: {df['season'].tolist() if 'season' in df.columns else 'N/A'}")
-
-    per90_cols = [c for c in df.columns if c.endswith("_per90")]
-    print(f"\nPer-90 columns created ({len(per90_cols)}):")
-    for c in per90_cols:
-        print(f"  {c}")
-
-    print(f"\nSample — goals & xG per 90:")
-    sample_cols = ["season", "minutes", "goals_per90", "xg_per90",
-                   "xg_overperformance", "pressures_per90"]
-    sample_cols = [c for c in sample_cols if c in df.columns]
-    print(df[sample_cols].to_string(index=False))
-
-    # ── Save ──────────────────────────────────────────────────────────────────
-    df.to_csv(CLEAN_CSV, index=False)
+    my_merged_df.to_csv(CLEAN_CSV, index=False)
     print(f"\nSaved → {CLEAN_CSV}")
+
     print("=" * 60)
     print(" NEXT STEP: run python src/03_viz_matplotlib.py")
     print("=" * 60)
 
 
+# =====================================================================================================================
 if __name__ == "__main__":
     main()
