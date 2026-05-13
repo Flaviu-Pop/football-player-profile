@@ -1,8 +1,8 @@
-# Football Player Physical Profile Dashboard
+# Football Player Performance Dashboard
 ### Multi-Season Performance Analysis | Ciro Immobile | SS Lazio | Serie A
 
 **Author:** Flaviu Pop  
-**Tools:** Python · Pandas · FBref API (soccerdata) · Matplotlib · mplsoccer · Plotly  
+**Tools:** Python · Pandas · FBref API (soccerdata) · Matplotlib · mplsoccer  
 **Data Source:** FBref via `soccerdata` library  
 **Status:** In Progress
 
@@ -10,8 +10,8 @@
 
 ## Project Overview
 
-This project tracks and visualizes the complete physical and attacking performance profile
-of **Ciro Immobile** (SS Lazio) across **7 consecutive Serie A seasons (2017–18 to 2023–24)**.
+This project tracks and visualizes some of the performance metrics of 
+**Ciro Immobile** (SS Lazio) across **7 consecutive Serie A seasons (2017–18 to 2023–24)**.
 
 The goal is to demonstrate a full data analytics pipeline — from raw API data collection
 through feature engineering to professional-quality visualizations — relevant to a
@@ -19,9 +19,7 @@ football club's performance analysis department.
 
 ### Key Questions Answered
 - How did Immobile's attacking output evolve season by season?
-- When did his physical and pressing contributions peak and decline?
 - How does his best season compare to his final Lazio season?
-- What does his complete player profile look like as a radar chart?
 
 ---
 
@@ -38,12 +36,12 @@ football_player_profile/
 │   ├── 01_data_collection.py        # Fetch data from FBref API → save raw CSV
 │   ├── 02_feature_engineering.py   # Clean, normalize to per-90, derive metrics
 │   ├── 03_viz_matplotlib.py         # Static bar/line/heatmap charts
-│   ├── 04_viz_mplsoccer.py          # Football radar / pizza charts
-│   └── 05_viz_plotly.py             # Interactive dashboard (HTML export)
+│   └── 04_viz_mplsoccer.py          # Football radar / pizza charts
+│   
 │
 ├── notebooks/                       # Jupyter notebooks (exploratory analysis)
-│   ├── 01_data_exploration.ipynb    # Initial data inspection
-│   └── 02_full_analysis.ipynb       # Complete analysis walkthrough
+│   └── 01_data_exploration.ipynb    # Initial data inspection
+│   
 │
 ├── data/
 │   ├── raw/                         # Raw data from API (auto-generated)
@@ -53,8 +51,8 @@ football_player_profile/
 │
 ├── outputs/                         # All generated visualizations
 │   ├── matplotlib/                  # Static PNG charts
-│   ├── mplsoccer/                   # Radar / pizza chart PNGs
-│   └── plotly/                      # Interactive HTML dashboards
+│   └── mplsoccer/                   # Radar / pizza chart PNGs
+│   
 │
 └── tests/                           # Basic data validation tests
     └── test_data_quality.py
@@ -103,8 +101,6 @@ python src/03_viz_matplotlib.py
 # Step 4: Generate radar/pizza charts (mplsoccer)
 python src/04_viz_mplsoccer.py
 
-# Step 5: Generate interactive dashboard (Plotly)
-python src/05_viz_plotly.py
 ```
 
 All outputs are saved automatically to the `outputs/` folder.
@@ -113,13 +109,11 @@ All outputs are saved automatically to the `outputs/` folder.
 
 ## Metrics Analyzed
 
-| Category | Metrics |
-|---|---|
-| **Attacking** | Goals/90, xG/90, xG overperformance, Assists/90, xAG/90, Shots/90, Shot accuracy % |
-| **Pressing** | Pressures/90, Pressure success %, Tackles/90, Interceptions/90 |
-| **Passing & Creation** | SCA/90, GCA/90, Key passes/90, Pass completion % |
-| **Physical** | Progressive carries/90, Progressive passes received/90, Aerials won % |
-| **Availability** | Minutes played, Matches played |
+| Category      | Metrics                                                                               |
+|---------------|---------------------------------------------------------------------------------------|
+| **Standard**  | Matches played, Matches starts, Minutes played, Yellow/Red Cards, Off Sides           |
+| **Attacking** | Goals(/90,/game), Assists(/90,/game), Shots(/game), Shots on Target(/game), Penalties |
+| **Defending** | Tackles, Interceptions, Crosses, Fouls Committe/Drawn                                 |
 
 ---
 
@@ -140,23 +134,27 @@ All outputs are saved automatically to the `outputs/` folder.
 ## Sample Outputs
 
 *Charts will be added here as the project progresses.*
+![Standard Stats](assets/01_standard_stats.png)
+![Attacking Stats](assets/02_attacking_stats.png)
+![Time Stats](assets/03_minutes_stats.png)
+![Heatmap](assets/04_full_heatmap.png)
+![Best Seazon Pie Chart](assets/01_pizza_best_season.png)
+
 
 ---
 
 ## Technical Notes
 
-- All rate stats are normalized to **per 90 minutes** to account for varying playing time
+- Some of the rate stats are normalized to **per 90 minutes** to account for varying playing time
 - FBref data is fetched via the `soccerdata` library which wraps FBref's public stats tables
-- If the API is rate-limited, raw CSV files can be downloaded manually from [FBref](https://fbref.com) and placed in `data/raw/`
-- Interactive Plotly charts are exported as standalone `.html` files — no server required
 
 ---
 
 ## About the Author
 
-Flaviu Pop is a Data Scientist and Football Analyst with a PhD in Mathematics and
-14 years of academic experience, currently completing a Professional Diploma in
-Football Tactical Analysis at the Barça Innovation Hub.
+Flaviu Pop is a Data Scientist/Machine Learning Engineer and Football Analyst with a PhD in Mathematics and over
+15 years of academic experience, currently completing some courses included in Professional Diploma in
+Football Tactical Analysis program at the Barça Innovation Hub.
 
 - GitHub: [github.com/Flaviu-Pop](https://github.com/Flaviu-Pop)
 - LinkedIn: [linkedin.com/in/flaviu-pop-61b00369](https://linkedin.com/in/flaviu-pop-61b00369)
